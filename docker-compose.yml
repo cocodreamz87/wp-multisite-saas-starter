@@ -1,0 +1,86 @@
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: wordpress
+      MARIADB_ROOT_PASSWORD: rootsecret
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  wordpress:
+    image: wordpress:6.8-php8.3-apache
+    ports:
+      - "8080:80"
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+      WORDPRESS_DB_NAME: wordpress
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_DEBUG', true);
+        define('WP_DEBUG_LOG', true);
+        define('WP_DEBUG_DISPLAY', false);
+        if (getenv('STRIPE_SECRET_KEY')) {
+            define('SAAS_STRIPE_SECRET_KEY', getenv('STRIPE_SECRET_KEY'));
+        }
+        if (getenv('STRIPE_WEBHOOK_SECRET')) {
+            define('SAAS_STRIPE_WEBHOOK_SECRET', getenv('STRIPE_WEBHOOK_SECRET'));
+        }
+    volumes:
+      - wp_core:/var/www/html
+      - ./wp-content/plugins/saas-provisioner:/var/www/html/wp-content/plugins/saas-provisioner
+      - ./wp-content/themes/local-service:/var/www/html/wp-content/themes/local-service
+      - ./docker/mu-plugins:/var/www/html/wp-content/mu-plugins
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  wpcli:
+    image: wordpress:cli-php8.3
+    profiles: ["tools"]
+    user: "33:33"
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+      WORDPRESS_DB_NAME: wordpress
+    volumes:
+      - wp_core:/var/www/html
+      - ./wp-content/plugins/saas-provisioner:/var/www/html/wp-content/plugins/saas-provisioner
+      - ./wp-content/themes/local-service:/var/www/html/wp-content/themes/local-service
+      - ./docker/mu-plugins:/var/www/html/wp-content/mu-plugins
+    depends_on:
+      db:
+        condition: service_healthy
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "8025:8025"
+    restart: unless-stopped
+
+  stripe:
+    image: stripe/stripe-cli:latest
+    profiles: ["stripe"]
+    environment:
+      STRIPE_API_KEY: ${STRIPE_SECRET_KEY:-}
+    command: listen --forward-to http://wordpress/wp-json/saas/v1/stripe --events checkout.session.completed,checkout.session.async_payment_succeeded,customer.subscription.updated,customer.subscription.deleted,invoice.paid,invoice.payment_succeeded,invoice.payment_failed
+    depends_on:
+      - wordpress
+    restart: unless-stopped
+
+volumes:
+  db_data:
+  wp_core:
