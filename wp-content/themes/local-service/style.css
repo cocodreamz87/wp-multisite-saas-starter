@@ -1,0 +1,29 @@
+/*
+Theme Name: Local Service
+Theme URI: https://github.com/cocodreamz87/wp-multisite-saas-starter
+Author: Demetrius Moreland
+Author URI: https://github.com/cocodreamz87
+Description: A single-template block theme for a neighborhood service business. New sites from SaaS Provisioner start here.
+Requires at least: 6.6
+Tested up to: 6.8
+Requires PHP: 8.1
+Version: 0.1.0
+License: MIT
+License URI: https://opensource.org/licenses/MIT
+Text Domain: local-service
+*/
+
+a {
+	text-underline-offset: 0.16em;
+}
+
+.wp-block-site-title {
+	font-family: var(--wp--preset--font-family--display);
+	font-size: 1.25rem;
+	font-weight: 600;
+}
+
+.wp-block-site-title a {
+	color: inherit;
+	text-decoration: none;
+}

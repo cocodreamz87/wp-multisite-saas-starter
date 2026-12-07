@@ -1,0 +1,24 @@
+{
+	"name": "cocodreamz87/wp-multisite-saas-starter",
+	"description": "WordPress Multisite website-as-a-service starter. Stripe test-mode checkout provisions a subsite.",
+	"license": "MIT",
+	"type": "project",
+	"require": {
+		"php": ">=8.1"
+	},
+	"require-dev": {
+		"phpunit/phpunit": "^10.5"
+	},
+	"autoload": {
+		"classmap": [
+			"wp-content/plugins/saas-provisioner/src/"
+		]
+	},
+	"scripts": {
+		"lint": "bash bin/lint.sh",
+		"test": "phpunit --do-not-cache-result"
+	},
+	"config": {
+		"sort-packages": true
+	}
+}
